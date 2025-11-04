@@ -1,3 +1,4 @@
+
 {
   "entities": {
     "Product": {
@@ -109,7 +110,8 @@
             "address": {"type": "string"},
             "city": {"type": "string"},
             "zip": {"type": "string"}
-          }
+          },
+          "required": ["name", "address", "city", "zip"]
         },
         "items": {
             "type": "array",
@@ -121,7 +123,8 @@
                     "price": {"type": "number"},
                     "quantity": {"type": "number"},
                     "image": {"type": "string"}
-                }
+                },
+                "required": ["id", "name", "price", "quantity", "image"]
             }
         }
       },
@@ -273,3 +276,5 @@
     "reasoning": "The Firestore data structure is designed to support the WebMart application's features, focusing on product catalog, user orders, and AI-driven recommendations. Authorization Independence is achieved by using path-based ownership for user-specific data (orders, recommendations) and global collections for products and categories. This avoids the need for `get()` calls in security rules. QAPs (Rules are not Filters) are supported by segregating data with different access requirements into separate collections, and by using path-based ownership to ensure users can only access their own data. Specifically:\n\n*   `/categories`: Stores category information, accessible to all users for reading to populate the product catalog. No write access granted for regular users.\n*   `/products`: Stores product information, accessible to all users for reading. Write access is restricted.\n*   `/users/{userId}/orders`: Stores orders placed by a specific user, enforcing path-based ownership. This allows users to list and access only their own orders.\n*   `/users/{userId}/recommendations`: Stores product recommendations for a specific user, again using path-based ownership.\n\nThis structure ensures that list operations (e.g., listing products, categories, or a user's orders) can be performed securely without complex filtering in the security rules, as each collection contains documents with consistent access requirements. The use of userId in the paths `/users/{userId}/orders` and `/users/{userId}/recommendations` is critical for ownership and ensures users can only list/access their own orders and recommendations."
   }
 }
+
+    

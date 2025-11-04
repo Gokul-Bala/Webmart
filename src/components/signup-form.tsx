@@ -1,3 +1,4 @@
+
 'use client';
 
 import { Button } from '@/components/ui/button';
@@ -41,8 +42,8 @@ export function SignUpForm() {
     },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    signup(values.name, values.email, values.password);
+  async function onSubmit(values: z.infer<typeof formSchema>) {
+    await signup(values.name, values.email, values.password);
   }
 
   return (
@@ -101,7 +102,7 @@ export function SignUpForm() {
           </CardContent>
           <CardFooter className="flex-col gap-4">
             <Button className="w-full" type="submit" disabled={form.formState.isSubmitting}>
-              Create Account
+              {form.formState.isSubmitting ? 'Creating account...' : 'Create Account'}
             </Button>
             <div className="text-center text-sm">
               Already have an account?{' '}
@@ -115,3 +116,5 @@ export function SignUpForm() {
     </Card>
   );
 }
+
+    

@@ -1,3 +1,4 @@
+
 'use client';
 
 import { createContext, useState, useEffect, useCallback, ReactNode } from 'react';
@@ -8,20 +9,18 @@ import {
   useUser,
   useAuth as useFirebaseAuth,
   useFirestore,
-  initiateEmailSignIn,
-  initiateEmailSignUp,
   useMemoFirebase,
 } from '@/firebase';
-import { signOut, UserCredential } from 'firebase/auth';
+import { signOut, UserCredential, createUserWithEmailAndPassword, signInWithEmailAndPassword } from 'firebase/auth';
 import { doc } from 'firebase/firestore';
 import { useDoc } from '@/firebase/firestore/use-doc';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 interface AuthContextType {
   user: UserProfile | null;
-  login: (email: string, password: string) => void;
+  login: (email: string, password: string) => Promise<void>;
   logout: () => void;
-  signup: (name: string, email: string, password: string) => void;
+  signup: (name: string, email: string, password: string) => Promise<void>;
   isAuthenticated: boolean;
   loading: boolean;
 }
@@ -59,16 +58,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [userError, toast]);
 
-  const login = useCallback((email: string, password: string) => {
-    initiateEmailSignIn(auth, email, password);
-    const redirect = searchParams.get('redirect') || '/';
-    router.push(redirect);
-    const welcomeName = userProfile?.firstName || firebaseUser?.displayName || 'there';
-    toast({
-      title: 'Login Successful',
-      description: `Welcome back, ${welcomeName}!`,
-    });
-  }, [auth, searchParams, router, toast, userProfile, firebaseUser]);
+  const login = useCallback(async (email: string, password: string) => {
+    try {
+      await signInWithEmailAndPassword(auth, email, password);
+      const redirect = searchParams.get('redirect') || '/';
+      router.push(redirect);
+      toast({
+        title: 'Login Successful',
+        description: `Welcome back!`,
+      });
+    } catch (error: any) {
+        toast({
+            variant: "destructive",
+            title: "Login Failed",
+            description: error.message || "An unexpected error occurred."
+        });
+    }
+  }, [auth, searchParams, router, toast]);
 
   const logout = useCallback(async () => {
     await signOut(auth);
@@ -81,10 +87,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signup = useCallback(async (name: string, email: string, password: string) => {
     try {
-      const userCredential: UserCredential = await initiateEmailSignUp(auth, email, password);
+      const userCredential: UserCredential = await createUserWithEmailAndPassword(auth, email, password);
       const user = userCredential.user;
 
-      if (user) {
+      if (user && firestore) {
         const [firstName, ...lastName] = name.split(' ');
         const newUserProfile: Omit<UserProfile, 'id'> = {
           email: user.email!,
@@ -94,8 +100,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           isAdmin: email.toLowerCase() === 'admin@admin.com',
         };
         const userDocRef = doc(firestore, 'users', user.uid);
-        // Use non-blocking set which also handles permission errors
-        setDocumentNonBlocking(userDocRef, { ...newUserProfile, id: user.uid }, { merge: false });
+        
+        await setDoc(userDocRef, { ...newUserProfile, id: user.uid });
         
         toast({
             title: 'Signup Successful',
@@ -125,3 +131,5 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
+
+    
