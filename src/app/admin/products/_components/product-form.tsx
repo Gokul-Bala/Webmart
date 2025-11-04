@@ -42,7 +42,6 @@ const productFormSchema = z.object({
   price: z.coerce.number().positive('Price must be a positive number.'),
   category: z.string().min(1, 'Please select a category.'),
   stock: z.coerce.number().int().min(0, 'Stock cannot be negative.'),
-  rating: z.coerce.number().min(0).max(5, 'Rating must be between 0 and 5.'),
   image: z.string().min(1, 'Please select an image.'),
 });
 
@@ -67,7 +66,6 @@ export function ProductForm({ product, isOpen, onOpenChange, onSave }: ProductFo
             price: product?.price || 0,
             category: product?.category || '',
             stock: product?.stock || 0,
-            rating: product?.rating || 0,
             image: product?.image || '',
         },
     });
@@ -83,6 +81,8 @@ export function ProductForm({ product, isOpen, onOpenChange, onSave }: ProductFo
         const newProductData = {
             ...data,
             id: productRef.id,
+            rating: product?.rating || 0, // Preserve existing rating or default to 0
+            reviewCount: product?.reviewCount || 0, // Preserve existing review count or default to 0
         };
 
         setDocumentNonBlocking(productRef, newProductData, { merge: true });
@@ -172,7 +172,7 @@ export function ProductForm({ product, isOpen, onOpenChange, onSave }: ProductFo
                             </FormItem>
                         )}
                     />
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 gap-4">
                     <FormField
                         control={form.control}
                         name="stock"
@@ -180,17 +180,6 @@ export function ProductForm({ product, isOpen, onOpenChange, onSave }: ProductFo
                             <FormItem>
                                 <FormLabel>Stock</FormLabel>
                                 <FormControl><Input type="number" {...field} /></FormControl>
-                                <FormMessage />
-                            </FormItem>
-                        )}
-                    />
-                    <FormField
-                        control={form.control}
-                        name="rating"
-                        render={({ field }) => (
-                            <FormItem>
-                                <FormLabel>Rating</FormLabel>
-                                <FormControl><Input type="number" step="0.1" {...field} /></FormControl>
                                 <FormMessage />
                             </FormItem>
                         )}
@@ -206,3 +195,5 @@ export function ProductForm({ product, isOpen, onOpenChange, onSave }: ProductFo
     </Dialog>
   );
 }
+
+    

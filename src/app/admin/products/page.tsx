@@ -95,7 +95,7 @@ export default function AdminProductsPage() {
                   <TableCell>
                     <div className="flex items-center gap-2">
                         <StarRating rating={product.rating} />
-                        <span className="text-muted-foreground text-xs">({product.rating})</span>
+                        <span className="text-muted-foreground text-xs">({product.reviewCount || 0})</span>
                     </div>
                   </TableCell>
                   <TableCell>
@@ -115,3 +115,5 @@ export default function AdminProductsPage() {
     </>
   );
 }
+
+    

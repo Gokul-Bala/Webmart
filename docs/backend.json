@@ -35,6 +35,10 @@
           "type": "number",
           "description": "The rating of the product."
         },
+        "reviewCount": {
+            "type": "number",
+            "description": "The number of reviews for the product."
+        },
         "stock": {
           "type": "number",
           "description": "Number of items in stock."
@@ -48,6 +52,7 @@
         "image",
         "category",
         "rating",
+        "reviewCount",
         "stock"
       ]
     },
@@ -177,6 +182,52 @@
         "lastName"
       ]
     },
+    "Review": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "title": "Review",
+        "type": "object",
+        "description": "Represents a customer review for a product.",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique identifier for the Review entity."
+          },
+          "userId": {
+            "type": "string",
+            "description": "ID of the user who wrote the review."
+          },
+          "userName": {
+            "type": "string",
+            "description": "Name of the user who wrote the review."
+          },
+          "productId": {
+            "type": "string",
+            "description": "ID of the product being reviewed."
+          },
+          "rating": {
+            "type": "number",
+            "description": "Star rating from 1 to 5."
+          },
+          "comment": {
+            "type": "string",
+            "description": "The text content of the review."
+          },
+          "createdAt": {
+            "type": "string",
+            "description": "Timestamp when the review was created.",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "id",
+          "userId",
+          "userName",
+          "productId",
+          "rating",
+          "comment",
+          "createdAt"
+        ]
+      },
     "Recommendation": {
       "$schema": "http://json-schema.org/draft-07/schema#",
       "title": "Recommendation",
@@ -240,6 +291,16 @@
             "$ref": "#/backend/entities/Product"
           },
           "description": "Stores product information. Accessible for reading to all users for product catalog browsing."
+        }
+      },
+      {
+        "path": "/products/{productId}/reviews",
+        "definition": {
+          "entityName": "Review",
+          "schema": {
+            "$ref": "#/backend/entities/Review"
+          },
+          "description": "Stores reviews for a specific product. Publicly readable, writable by authenticated users."
         }
       },
       {

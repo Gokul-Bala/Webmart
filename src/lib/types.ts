@@ -7,6 +7,7 @@ export type Product = {
   price: number;
   category: string;
   rating: number;
+  reviewCount: number;
   stock: number;
   image: (typeof PlaceHolderImages)[number]['id'];
 };
@@ -41,3 +42,15 @@ export interface UserProfile {
   address: string;
   isAdmin?: boolean;
 }
+
+export type Review = {
+    id: string;
+    userId: string;
+    userName: string;
+    productId: string;
+    rating: number;
+    comment: string;
+    createdAt: string; // ISO 8601 date string
+};
+
+    

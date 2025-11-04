@@ -42,9 +42,9 @@ export function ProductCard({ product }: ProductCardProps) {
             </CardTitle>
             <p className="text-sm text-muted-foreground">{product.category}</p>
         </Link>
-        <div className="mt-2 flex items-center justify-between">
+        <div className="mt-2 flex items-center gap-2">
           <StarRating rating={product.rating} />
-          <span className="text-xs text-muted-foreground">({product.rating.toFixed(1)})</span>
+          <span className="text-xs text-muted-foreground">({product.reviewCount || 0})</span>
         </div>
       </CardContent>
       <CardFooter className="flex items-center justify-between p-4 pt-0">
@@ -57,3 +57,5 @@ export function ProductCard({ product }: ProductCardProps) {
     </Card>
   );
 }
+
+    

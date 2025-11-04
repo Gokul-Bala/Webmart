@@ -1,3 +1,4 @@
+
 /**
  * @fileoverview Firestore Security Rules for WebMart application.
  *
@@ -10,6 +11,7 @@
  * Data Structure:
  * - /categories: Stores category information, publicly readable.
  * - /products: Stores product information, publicly readable.
+ * - /products/{productId}/reviews: Stores reviews, publicly readable, writable by authenticated users.
  * - /users/{userId}: Stores user profile information, only accessible by the user.
  * - /users/{userId}/orders: Stores orders placed by a specific user, accessible only by the user.
  * - /users/{userId}/recommendations: Stores product recommendations for a specific user, accessible only by the user.
@@ -56,12 +58,22 @@ service cloud.firestore {
     }
 
     /**
-     * @description Allows read-only access to product information for all users. Write operations are for admins only.
+     * @description Publicly readable product info. Reviews are in a subcollection.
      * @path /products/{productId}
      */
     match /products/{productId} {
       allow get, list: if true;
       allow create, update, delete: if isSignedIn() && isAdmin();
+
+      /**
+       * @description Publicly readable reviews. Authenticated users can create their own review.
+       * @path /products/{productId}/reviews/{reviewId}
+       */
+      match /reviews/{reviewId} {
+        allow get, list: if true;
+        allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
+        allow update, delete: if isSignedIn() && isOwner(resource.data.userId);
+      }
     }
 
     match /users/{userId} {
@@ -100,3 +112,5 @@ service cloud.firestore {
 
   }
 }
+
+    
