@@ -78,13 +78,15 @@ service cloud.firestore {
 
     match /users/{userId} {
       /**
-       * @description Enforces ownership for user profile information. Allows users to create, read, update their own profile. Admins can read any profile.
+       * @description Enforces ownership for user profile information. Allows users to create, read, update their own profile. Admins can read, update, and delete any profile.
        * @path /users/{userId}
        */
       allow get: if isSignedIn() && (isOwner(userId) || isAdmin());
       allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == userId;
-      allow update: if isSignedIn() && isOwner(userId) && request.resource.data.id == resource.data.id;
-      allow delete: if false; // Users should not be able to delete their own profiles.
+      // Allow user to update their own profile, or admin to update any profile
+      allow update: if isSignedIn() && (isOwner(userId) && request.resource.data.id == resource.data.id || isAdmin());
+      // Only admins can delete user profiles.
+      allow delete: if isSignedIn() && isAdmin();
       
       /**
        * @description Enforces ownership for orders. Users can manage their own orders. Admins can read all orders.
@@ -112,5 +114,3 @@ service cloud.firestore {
 
   }
 }
-
-    

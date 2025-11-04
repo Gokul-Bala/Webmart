@@ -20,6 +20,7 @@ import { collection, query, orderBy } from 'firebase/firestore';
 import { Badge } from '@/components/ui/badge';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { UserActions } from './_components/user-actions';
 
 export default function AdminUsersPage() {
     const firestore = useFirestore();
@@ -42,6 +43,9 @@ export default function AdminUsersPage() {
                     <TableHead>Name</TableHead>
                     <TableHead>Email</TableHead>
                     <TableHead>Role</TableHead>
+                    <TableHead>
+                        <span className="sr-only">Actions</span>
+                    </TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
@@ -50,6 +54,7 @@ export default function AdminUsersPage() {
                         <TableCell><div className="flex items-center gap-3"><Skeleton className="h-10 w-10 rounded-full" /><Skeleton className="h-5 w-32" /></div></TableCell>
                         <TableCell><Skeleton className="h-5 w-40" /></TableCell>
                         <TableCell><Skeleton className="h-6 w-16 rounded-full" /></TableCell>
+                        <TableCell><Skeleton className="h-8 w-8" /></TableCell>
                     </TableRow>
                 ))}
                 {users && users.map(user => (
@@ -70,6 +75,9 @@ export default function AdminUsersPage() {
                             ) : (
                                 <Badge variant="outline">Customer</Badge>
                             )}
+                        </TableCell>
+                        <TableCell>
+                            <UserActions user={user} />
                         </TableCell>
                     </TableRow>
                 ))}
