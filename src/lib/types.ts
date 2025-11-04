@@ -33,12 +33,6 @@ export type Order = {
   };
 };
 
-export type User = {
-  id: string;
-  name: string;
-  email: string;
-};
-
 export interface UserProfile {
   id: string;
   email: string;

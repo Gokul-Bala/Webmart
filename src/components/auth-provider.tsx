@@ -59,7 +59,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   }, [userError, toast]);
 
-  const handleAuthSuccess = useCallback(() => {
+  const login = useCallback((email: string, password: string) => {
+    initiateEmailSignIn(auth, email, password);
     const redirect = searchParams.get('redirect') || '/';
     router.push(redirect);
     const welcomeName = userProfile?.firstName || firebaseUser?.displayName || 'there';
@@ -67,20 +68,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       title: 'Login Successful',
       description: `Welcome back, ${welcomeName}!`,
     });
-  }, [router, toast, searchParams, userProfile, firebaseUser]);
-
-  useEffect(() => {
-    // This effect handles the user state change after a successful login/signup.
-    // It waits until the user profile is loaded before redirecting.
-    if (!isUserLoading && !isProfileLoading && firebaseUser && userProfile) {
-      // A condition to check if this is a fresh login might be needed
-      // For now, we assume if we get here with a user, it's a success
-    }
-  }, [isUserLoading, isProfileLoading, firebaseUser, userProfile, handleAuthSuccess, router]);
-
-  const login = useCallback((email: string, password: string) => {
-    initiateEmailSignIn(auth, email, password);
-  }, [auth]);
+  }, [auth, searchParams, router, toast, userProfile, firebaseUser]);
 
   const logout = useCallback(async () => {
     await signOut(auth);
