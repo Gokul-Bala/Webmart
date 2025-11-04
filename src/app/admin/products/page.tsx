@@ -17,21 +17,27 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { Button } from '@/components/ui/button';
-import { products as initialProducts } from '@/lib/products';
 import { Product } from '@/lib/types';
 import { formatPrice } from '@/lib/utils';
 import { ProductActions } from './_components/product-actions';
 import { StarRating } from '@/components/star-rating';
 import { PlusCircle } from 'lucide-react';
 import { ProductForm } from './_components/product-form';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, orderBy, query } from 'firebase/firestore';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function AdminProductsPage() {
-    const [products, setProducts] = useState<Product[]>(initialProducts);
     const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
+    const firestore = useFirestore();
+
+    const productsQuery = useMemoFirebase(() => 
+        firestore ? query(collection(firestore, 'products'), orderBy('name')) : null
+    , [firestore]);
+
+    const { data: products, isLoading } = useCollection<Product>(productsQuery);
 
     const handleSaveProduct = () => {
-        // In a real app, you would refetch the products list
-        // or update the state with the new product.
         setIsCreateDialogOpen(false);
     }
   
@@ -70,7 +76,17 @@ export default function AdminProductsPage() {
               </TableRow>
             </TableHeader>
             <TableBody>
-              {products.map((product) => (
+              {isLoading && Array.from({ length: 5 }).map((_, i) => (
+                <TableRow key={i}>
+                    <TableCell><Skeleton className="h-5 w-32" /></TableCell>
+                    <TableCell><Skeleton className="h-5 w-24" /></TableCell>
+                    <TableCell><Skeleton className="h-5 w-16" /></TableCell>
+                    <TableCell><Skeleton className="h-5 w-12" /></TableCell>
+                    <TableCell><Skeleton className="h-5 w-28" /></TableCell>
+                    <TableCell><Skeleton className="h-8 w-8" /></TableCell>
+                </TableRow>
+              ))}
+              {products && products.map((product) => (
                 <TableRow key={product.id}>
                   <TableCell className="font-medium">{product.name}</TableCell>
                   <TableCell>{product.category}</TableCell>
@@ -89,6 +105,11 @@ export default function AdminProductsPage() {
               ))}
             </TableBody>
           </Table>
+           {!isLoading && products?.length === 0 && (
+            <div className="text-center py-16 text-muted-foreground">
+                No products found. Add your first product to get started.
+            </div>
+           )}
         </CardContent>
       </Card>
     </>

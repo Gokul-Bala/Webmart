@@ -1,5 +1,6 @@
+'use client';
+
 import { notFound } from 'next/navigation';
-import { products } from '@/lib/products';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Card, CardContent } from '@/components/ui/card';
@@ -8,9 +9,41 @@ import { formatPrice } from '@/lib/utils';
 import { AddToCartForm } from './_components/add-to-cart-form';
 import { Separator } from '@/components/ui/separator';
 import RecommendedProducts from '@/components/recommended-products';
+import { useDoc, useFirestore, useMemoFirebase } from '@/firebase';
+import { doc } from 'firebase/firestore';
+import { Product } from '@/lib/types';
+import { Skeleton } from '@/components/ui/skeleton';
 
-export default async function ProductDetailPage({ params }: { params: { id: string } }) {
-  const product = products.find((p) => p.id === params.id);
+export default function ProductDetailPage({ params }: { params: { id: string } }) {
+  const firestore = useFirestore();
+  
+  const productRef = useMemoFirebase(() => 
+    firestore ? doc(firestore, 'products', params.id) : null
+  , [firestore, params.id]);
+  
+  const { data: product, isLoading } = useDoc<Product>(productRef);
+
+  if (isLoading) {
+    return (
+        <div className="container mx-auto px-4 py-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 lg:gap-12">
+                <Card className="overflow-hidden">
+                    <CardContent className="p-0">
+                        <Skeleton className="aspect-square w-full" />
+                    </CardContent>
+                </Card>
+                <div className="flex flex-col gap-4">
+                    <Skeleton className="h-10 w-3/4" />
+                    <Skeleton className="h-6 w-1/2" />
+                    <Skeleton className="h-8 w-1/4" />
+                    <Skeleton className="h-20 w-full" />
+                    <Separator />
+                    <Skeleton className="h-10 w-40" />
+                </div>
+            </div>
+        </div>
+    );
+  }
 
   if (!product) {
     notFound();

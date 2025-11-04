@@ -32,6 +32,9 @@ import * as z from 'zod';
 import type { Product } from '@/lib/types';
 import { categories } from '@/lib/products';
 import { useToast } from '@/hooks/use-toast';
+import { useFirestore, setDocumentNonBlocking } from '@/firebase';
+import { doc, collection } from 'firebase/firestore';
+import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 const productFormSchema = z.object({
   name: z.string().min(3, 'Name must be at least 3 characters.'),
@@ -40,6 +43,7 @@ const productFormSchema = z.object({
   category: z.string().min(1, 'Please select a category.'),
   stock: z.coerce.number().int().min(0, 'Stock cannot be negative.'),
   rating: z.coerce.number().min(0).max(5, 'Rating must be between 0 and 5.'),
+  image: z.string().min(1, 'Please select an image.'),
 });
 
 type ProductFormValues = z.infer<typeof productFormSchema>;
@@ -53,6 +57,8 @@ interface ProductFormProps {
 
 export function ProductForm({ product, isOpen, onOpenChange, onSave }: ProductFormProps) {
     const { toast } = useToast();
+    const firestore = useFirestore();
+
     const form = useForm<ProductFormValues>({
         resolver: zodResolver(productFormSchema),
         defaultValues: {
@@ -62,11 +68,25 @@ export function ProductForm({ product, isOpen, onOpenChange, onSave }: ProductFo
             category: product?.category || '',
             stock: product?.stock || 0,
             rating: product?.rating || 0,
+            image: product?.image || '',
         },
     });
 
     const onSubmit = (data: ProductFormValues) => {
-        console.log('Saving product:', data);
+        if (!firestore) return;
+
+        // If we have a product, we're editing it. Otherwise, we're creating a new one.
+        const productRef = product 
+            ? doc(firestore, 'products', product.id)
+            : doc(collection(firestore, 'products'));
+        
+        const newProductData = {
+            ...data,
+            id: productRef.id,
+        };
+
+        setDocumentNonBlocking(productRef, newProductData, { merge: true });
+
         toast({
             title: `Product ${product ? 'Updated' : 'Created'}`,
             description: `"${data.name}" has been successfully saved.`,
@@ -136,6 +156,22 @@ export function ProductForm({ product, isOpen, onOpenChange, onSave }: ProductFo
                         )}
                     />
                 </div>
+                 <FormField
+                        control={form.control}
+                        name="image"
+                        render={({ field }) => (
+                            <FormItem>
+                                <FormLabel>Image</FormLabel>
+                                <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                    <FormControl><SelectTrigger><SelectValue /></SelectTrigger></FormControl>
+                                    <SelectContent>
+                                        {PlaceHolderImages.map(img => <SelectItem key={img.id} value={img.id}>{img.description}</SelectItem>)}
+                                    </SelectContent>
+                                </Select>
+                                <FormMessage />
+                            </FormItem>
+                        )}
+                    />
                 <div className="grid grid-cols-2 gap-4">
                     <FormField
                         control={form.control}

@@ -5,7 +5,6 @@ import { useAuth } from '@/hooks/use-auth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Separator } from '@/components/ui/separator';
 import { formatPrice } from '@/lib/utils';
 import { useRouter } from 'next/navigation';
@@ -25,6 +24,8 @@ import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { useToast } from '@/hooks/use-toast';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { addDocumentNonBlocking, useFirestore, useUser } from '@/firebase';
+import { collection, serverTimestamp } from 'firebase/firestore';
 
 const checkoutSchema = z.object({
   name: z.string().min(2, { message: 'Name must be at least 2 characters.' }),
@@ -37,19 +38,29 @@ type CheckoutFormValues = z.infer<typeof checkoutSchema>;
 
 export default function CheckoutPage() {
   const { items, totalPrice, clearCart, itemCount } = useCart();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated } = useAuth();
+  const { user } = useUser();
+  const firestore = useFirestore();
   const router = useRouter();
   const { toast } = useToast();
 
   const form = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutSchema),
     defaultValues: {
-      name: user?.name || '',
+      name: '',
       address: '',
       city: '',
       zip: '',
     },
   });
+  
+  useEffect(() => {
+    if (user) {
+        form.setValue('name', `${user.displayName || ''}`);
+        // In a real app with a full user profile, you would set the address here too
+    }
+  }, [user, form]);
+
 
   useEffect(() => {
     if (!isAuthenticated) {
@@ -61,11 +72,17 @@ export default function CheckoutPage() {
   }, [isAuthenticated, router, itemCount]);
 
   const onSubmit = (data: CheckoutFormValues) => {
-    console.log('Order placed:', {
-      user: user?.email,
-      shippingDetails: data,
-      items,
-      total: totalPrice,
+    if (!firestore || !user) return;
+    
+    const ordersColRef = collection(firestore, 'users', user.uid, 'orders');
+    
+    addDocumentNonBlocking(ordersColRef, {
+        userId: user.uid,
+        date: new Date().toISOString(), // Using ISO string for consistency
+        items: items,
+        total: totalPrice,
+        status: 'Processing',
+        shippingAddress: data,
     });
     
     toast({

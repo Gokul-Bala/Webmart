@@ -22,18 +22,21 @@
           "type": "number",
           "description": "Price of the product."
         },
-        "imageUrl": {
+        "image": {
           "type": "string",
-          "description": "URL of the product image.",
-          "format": "uri"
+          "description": "ID of the product image from placeholder-images.json"
         },
-        "categoryId": {
+        "category": {
           "type": "string",
-          "description": "Reference to Category. (Relationship: Category 1:N Product)"
+          "description": "Category of the product."
         },
         "rating": {
           "type": "number",
           "description": "The rating of the product."
+        },
+        "stock": {
+          "type": "number",
+          "description": "Number of items in stock."
         }
       },
       "required": [
@@ -41,9 +44,10 @@
         "name",
         "description",
         "price",
-        "imageUrl",
-        "categoryId",
-        "rating"
+        "image",
+        "category",
+        "rating",
+        "stock"
       ]
     },
     "Category": {
@@ -85,61 +89,50 @@
           "type": "string",
           "description": "Reference to UserProfile. (Relationship: UserProfile 1:N Order)"
         },
-        "orderDate": {
+        "date": {
           "type": "string",
           "description": "Date the order was placed.",
           "format": "date-time"
         },
-        "totalAmount": {
+        "total": {
           "type": "number",
           "description": "Total amount of the order."
         },
         "status": {
           "type": "string",
           "description": "The status of the order, e.g., 'pending', 'shipped', 'delivered'."
+        },
+        "shippingAddress": {
+          "type": "object",
+          "properties": {
+            "name": {"type": "string"},
+            "address": {"type": "string"},
+            "city": {"type": "string"},
+            "zip": {"type": "string"}
+          }
+        },
+        "items": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id": {"type": "string"},
+                    "name": {"type": "string"},
+                    "price": {"type": "number"},
+                    "quantity": {"type": "number"},
+                    "image": {"type": "string"}
+                }
+            }
         }
       },
       "required": [
         "id",
         "userId",
-        "orderDate",
-        "totalAmount",
-        "status"
-      ]
-    },
-    "OrderItem": {
-      "$schema": "http://json-schema.org/draft-07/schema#",
-      "title": "OrderItem",
-      "type": "object",
-      "description": "Represents an item within an order.",
-      "properties": {
-        "id": {
-          "type": "string",
-          "description": "Unique identifier for the OrderItem entity."
-        },
-        "orderId": {
-          "type": "string",
-          "description": "Reference to Order. (Relationship: Order 1:N OrderItem)"
-        },
-        "productId": {
-          "type": "string",
-          "description": "Reference to Product. (Relationship: Product 1:N OrderItem)"
-        },
-        "quantity": {
-          "type": "number",
-          "description": "Quantity of the product in the order item."
-        },
-        "itemPrice": {
-          "type": "number",
-          "description": "Price of the item at the time of the order."
-        }
-      },
-      "required": [
-        "id",
-        "orderId",
-        "productId",
-        "quantity",
-        "itemPrice"
+        "date",
+        "total",
+        "status",
+        "shippingAddress",
+        "items"
       ]
     },
     "UserProfile": {
@@ -168,14 +161,17 @@
         "address": {
           "type": "string",
           "description": "Address of the user."
+        },
+        "isAdmin": {
+            "type": "boolean",
+            "description": "Whether the user has admin privileges."
         }
       },
       "required": [
         "id",
         "email",
         "firstName",
-        "lastName",
-        "address"
+        "lastName"
       ]
     },
     "Recommendation": {
@@ -224,115 +220,53 @@
   "firestore": {
     "structure": [
       {
-        "path": "/categories/{categoryId}",
+        "path": "/categories",
         "definition": {
           "entityName": "Category",
           "schema": {
             "$ref": "#/backend/entities/Category"
           },
-          "description": "Stores category information. Accessible for reading to all users for product catalog browsing.",
-          "params": [
-            {
-              "name": "categoryId",
-              "description": "Unique identifier for the category."
-            }
-          ]
+          "description": "Stores category information. Accessible for reading to all users for product catalog browsing."
         }
       },
       {
-        "path": "/products/{productId}",
+        "path": "/products",
         "definition": {
           "entityName": "Product",
           "schema": {
             "$ref": "#/backend/entities/Product"
           },
-          "description": "Stores product information. Accessible for reading to all users for product catalog browsing.",
-          "params": [
-            {
-              "name": "productId",
-              "description": "Unique identifier for the product."
-            }
-          ]
+          "description": "Stores product information. Accessible for reading to all users for product catalog browsing."
         }
       },
       {
-        "path": "/users/{userId}/orders/{orderId}",
+        "path": "/users/{userId}/orders",
         "definition": {
           "entityName": "Order",
           "schema": {
             "$ref": "#/backend/entities/Order"
           },
-          "description": "Stores orders placed by a specific user. Enforces path-based ownership.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "Unique identifier for the user who placed the order."
-            },
-            {
-              "name": "orderId",
-              "description": "Unique identifier for the order."
-            }
-          ]
+          "description": "Stores orders placed by a specific user. Enforces path-based ownership."
         }
       },
       {
-        "path": "/users/{userId}/orders/{orderId}/orderItems/{orderItemId}",
-        "definition": {
-          "entityName": "OrderItem",
-          "schema": {
-            "$ref": "#/backend/entities/OrderItem"
-          },
-          "description": "Stores items within an order. Enforces path-based ownership through the parent order document.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "Unique identifier for the user who placed the order."
-            },
-            {
-              "name": "orderId",
-              "description": "Unique identifier for the order."
-            },
-            {
-              "name": "orderItemId",
-              "description": "Unique identifier for the order item."
-            }
-          ]
-        }
-      },
-      {
-        "path": "/users/{userId}/recommendations/{recommendationId}",
+        "path": "/users/{userId}/recommendations",
         "definition": {
           "entityName": "Recommendation",
           "schema": {
             "$ref": "#/backend/entities/Recommendation"
           },
-          "description": "Stores product recommendations for a specific user. Enforces path-based ownership.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "Unique identifier for the user who receives the recommendation."
-            },
-            {
-              "name": "recommendationId",
-              "description": "Unique identifier for the recommendation."
-            }
-          ]
+          "description": "Stores product recommendations for a specific user. Enforces path-based ownership."
         }
       },
       {
-        "path": "/users/{userId}",
+        "path": "/users",
         "definition": {
           "entityName": "UserProfile",
           "schema": {
             "$ref": "#/backend/entities/UserProfile"
           },
-          "description": "Stores user profile information. Accessible only to the user themselves.",
-          "params": [
-            {
-              "name": "userId",
-              "description": "Unique identifier for the user."
-            }
-          ]
+          "description": "Stores user profile information. Accessible only to the user themselves for read/write, and admins for read."
         }
       }
     ],

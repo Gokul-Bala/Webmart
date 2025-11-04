@@ -24,6 +24,8 @@ import { MoreHorizontal, Edit, Trash } from 'lucide-react';
 import type { Product } from '@/lib/types';
 import { ProductForm } from './product-form';
 import { useToast } from '@/hooks/use-toast';
+import { deleteDocumentNonBlocking, useFirestore } from '@/firebase';
+import { doc } from 'firebase/firestore';
 
 interface ProductActionsProps {
   product: Product;
@@ -33,16 +35,17 @@ export function ProductActions({ product }: ProductActionsProps) {
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false);
   const { toast } = useToast();
+  const firestore = useFirestore();
 
   const handleDelete = () => {
-    console.log('Deleting product:', product.id);
+    if (!firestore) return;
+    const productRef = doc(firestore, 'products', product.id);
+    deleteDocumentNonBlocking(productRef);
     toast({
         title: "Product Deleted",
         description: `"${product.name}" has been deleted.`,
     });
     setIsDeleteDialogOpen(false);
-    // Here you would typically call an API to delete the product
-    // and then refetch the product list.
   };
 
   return (

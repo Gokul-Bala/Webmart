@@ -1,21 +1,96 @@
-'use client';
+'use client'
 import {
   Card,
-  CardContent,
   CardDescription,
   CardHeader,
   CardTitle,
+  CardContent
 } from '@/components/ui/card';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { Order } from '@/lib/types';
+import { collection, query, orderBy, getDocs, collectionGroup } from 'firebase/firestore';
+import { Badge } from '@/components/ui/badge';
+import { formatPrice } from '@/lib/utils';
+import { Skeleton } from '@/components/ui/skeleton';
+import { useEffect, useState } from 'react';
 
 export default function AdminOrdersPage() {
+  const firestore = useFirestore();
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    if (!firestore) return;
+    setIsLoading(true);
+    const fetchOrders = async () => {
+      const ordersQuery = query(collectionGroup(firestore, 'orders'), orderBy('date', 'desc'));
+      const querySnapshot = await getDocs(ordersQuery);
+      const fetchedOrders = querySnapshot.docs.map(doc => ({ id: doc.id, ...doc.data() } as Order));
+      setOrders(fetchedOrders);
+      setIsLoading(false);
+    };
+
+    fetchOrders();
+  }, [firestore]);
+
+
   return (
     <Card>
       <CardHeader>
         <CardTitle>Manage Orders</CardTitle>
-        <CardDescription>View and manage customer orders.</CardDescription>
+        <CardDescription>View and manage all customer orders.</CardDescription>
       </CardHeader>
       <CardContent>
-        <p className="text-muted-foreground">Order management functionality will be implemented here.</p>
+        <Table>
+            <TableHeader>
+                <TableRow>
+                    <TableHead>Order ID</TableHead>
+                    <TableHead>Date</TableHead>
+                    <TableHead>Customer</TableHead>
+                    <TableHead>Status</TableHead>
+                    <TableHead className="text-right">Total</TableHead>
+                </TableRow>
+            </TableHeader>
+            <TableBody>
+                {isLoading && Array.from({ length: 5 }).map((_, i) => (
+                    <TableRow key={i}>
+                        <TableCell><Skeleton className="h-5 w-24" /></TableCell>
+                        <TableCell><Skeleton className="h-5 w-28" /></TableCell>
+                        <TableCell><Skeleton className="h-5 w-32" /></TableCell>
+                        <TableCell><Skeleton className="h-6 w-20 rounded-full" /></TableCell>
+                        <TableCell className="text-right"><Skeleton className="h-5 w-16 ml-auto" /></TableCell>
+                    </TableRow>
+                ))}
+                {orders.map(order => (
+                    <TableRow key={order.id}>
+                        <TableCell className="font-mono text-xs">{order.id}</TableCell>
+                        <TableCell>{new Date(order.date).toLocaleDateString()}</TableCell>
+                        <TableCell>{order.shippingAddress.name}</TableCell>
+                        <TableCell>
+                            <Badge variant={
+                                order.status === 'Delivered' ? 'default' :
+                                order.status === 'Shipped' ? 'secondary' :
+                                'outline'
+                            }>{order.status}</Badge>
+                        </TableCell>
+                        <TableCell className="text-right">{formatPrice(order.total)}</TableCell>
+                    </TableRow>
+                ))}
+            </TableBody>
+        </Table>
+        {!isLoading && orders.length === 0 && (
+            <div className="text-center py-16 text-muted-foreground">
+                No orders have been placed yet.
+            </div>
+        )}
       </CardContent>
     </Card>
   );

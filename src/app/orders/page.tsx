@@ -1,8 +1,8 @@
 'use client';
 
-import { useAuth } from '@/hooks/use-auth';
+import { useAuth, useUser } from '@/hooks/use-auth';
 import { useRouter } from 'next/navigation';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import type { Order } from '@/lib/types';
 import {
   Card,
@@ -21,55 +21,47 @@ import {
   } from "@/components/ui/table"
 import { formatPrice } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
-
-// Mock order data
-const mockOrders: Order[] = [
-    {
-      id: 'ORD-001',
-      date: '2023-10-26',
-      items: [{ id: 'prod_1', name: 'Elegant Gold Watch', price: 450, quantity: 1, image: 'elegant-watch' }],
-      total: 450,
-      status: 'Delivered',
-      shippingAddress: { name: 'John Doe', address: '123 Main St', city: 'Anytown', zip: '12345' },
-    },
-    {
-      id: 'ORD-002',
-      date: '2023-10-28',
-      items: [
-        { id: 'prod_4', name: 'Modern Denim Jacket', price: 89, quantity: 1, image: 'denim-jacket' },
-        { id: 'prod_5', name: 'Vintage Graphic Tee', price: 35, quantity: 2, image: 'graphic-tee' },
-      ],
-      total: 159,
-      status: 'Shipped',
-      shippingAddress: { name: 'John Doe', address: '123 Main St', city: 'Anytown', zip: '12345' },
-    },
-    {
-      id: 'ORD-003',
-      date: '2023-10-30',
-      items: [{ id: 'prod_10', name: 'Artisan Scented Candle', price: 25, quantity: 4, image: 'scented-candle' }],
-      total: 100,
-      status: 'Processing',
-      shippingAddress: { name: 'John Doe', address: '123 Main St', city: 'Anytown', zip: '12345' },
-    },
-  ];
+import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
+import { collection, query, orderBy } from 'firebase/firestore';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export default function OrdersPage() {
-  const { isAuthenticated, loading } = useAuth();
+  const { isAuthenticated, loading: authLoading } = useAuth();
+  const { user, isUserLoading } = useUser();
   const router = useRouter();
-  const [orders, setOrders] = useState<Order[]>([]);
+  const firestore = useFirestore();
+
+  const ordersQuery = useMemoFirebase(() => 
+    (firestore && user) ? query(collection(firestore, 'users', user.uid, 'orders'), orderBy('date', 'desc')) : null
+  , [firestore, user]);
+
+  const { data: orders, isLoading: ordersLoading } = useCollection<Order>(ordersQuery);
+  const isLoading = authLoading || isUserLoading || ordersLoading;
 
   useEffect(() => {
-    if (!loading && !isAuthenticated) {
+    if (!authLoading && !isAuthenticated) {
       router.push('/login?redirect=/orders');
     }
-    if(isAuthenticated) {
-        // In a real app, you'd fetch this data
-        setOrders(mockOrders);
-    }
-  }, [isAuthenticated, loading, router]);
+  }, [isAuthenticated, authLoading, router]);
 
-  if (loading || !isAuthenticated) {
-    return <div className="container py-8 text-center">Loading your orders...</div>;
+  if (isLoading || !isAuthenticated) {
+    return (
+        <div className="container mx-auto px-4 py-8">
+            <Card>
+                <CardHeader>
+                    <Skeleton className="h-8 w-48" />
+                    <Skeleton className="h-4 w-64" />
+                </CardHeader>
+                <CardContent>
+                    <div className="space-y-4">
+                        {Array.from({ length: 3 }).map((_, i) => (
+                            <Skeleton key={i} className="h-12 w-full" />
+                        ))}
+                    </div>
+                </CardContent>
+            </Card>
+        </div>
+    );
   }
 
   return (
@@ -80,7 +72,7 @@ export default function OrdersPage() {
           <CardDescription>A list of your past orders.</CardDescription>
         </CardHeader>
         <CardContent>
-            {orders.length > 0 ? (
+            {orders && orders.length > 0 ? (
                 <Table>
                     <TableHeader>
                         <TableRow>
@@ -93,7 +85,7 @@ export default function OrdersPage() {
                     <TableBody>
                         {orders.map((order) => (
                         <TableRow key={order.id}>
-                            <TableCell className="font-medium">{order.id}</TableCell>
+                            <TableCell className="font-medium font-mono text-xs">{order.id}</TableCell>
                             <TableCell>{new Date(order.date).toLocaleDateString()}</TableCell>
                             <TableCell>
                             <Badge variant={
