@@ -1,0 +1,130 @@
+/**
+ * @fileoverview Firestore Security Rules for WebMart application.
+ *
+ * Core Philosophy:
+ * This ruleset enforces a strict user-ownership model for user-specific data
+ * (orders, recommendations, user profiles) while allowing public read access to
+ * product and category information. Write access to products and categories is
+ * not granted in this ruleset.
+ *
+ * Data Structure:
+ * - /categories/{categoryId}: Stores category information, publicly readable.
+ * - /products/{productId}: Stores product information, publicly readable.
+ * - /users/{userId}: Stores user profile information, only accessible by the user.
+ * - /users/{userId}/orders/{orderId}: Stores orders placed by a specific user, accessible only by the user.
+ * - /users/{userId}/orders/{orderId}/orderItems/{orderItemId}: Stores items within an order, accessible only through the parent order.
+ * - /users/{userId}/recommendations/{recommendationId}: Stores product recommendations for a specific user, accessible only by the user.
+ *
+ * Key Security Decisions:
+ * - Public read access is granted to the /categories and /products collections to
+ *   facilitate product catalog browsing.
+ * - User listing is explicitly disallowed.
+ * - Path-based ownership is enforced for all user-specific data to ensure users
+ *   can only access their own resources.
+ *
+ * Denormalization for Authorization:
+ *  - This ruleset leverages path-based authorization (e.g., /users/{userId}/orders/{orderId})
+ *    to avoid costly `get()` calls. The userId is embedded in the path, making it
+ *    immediately available for authorization checks.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    /**
+     * @description Allows read-only access to category information for all users. Write operations are denied.
+     * @path /categories/{categoryId}
+     * @allow (get, list) User is unauthenticated.
+     * @deny (create, update, delete) User is unauthenticated.
+     * @principle Public read access for product catalog browsing.
+     */
+    match /categories/{categoryId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
+    /**
+     * @description Allows read-only access to product information for all users. Write operations are denied.
+     * @path /products/{productId}
+     * @allow (get, list) User is unauthenticated.
+     * @deny (create, update, delete) User is unauthenticated.
+     * @principle Public read access for product catalog browsing.
+     */
+    match /products/{productId} {
+      allow get, list: if true;
+      allow create, update, delete: if false;
+    }
+
+    /**
+     * @description Enforces ownership for orders placed by a specific user. Allows users to create, read, update, and delete their own orders.
+     * @path /users/{userId}/orders/{orderId}
+     * @allow (get, list, create, update, delete) User is authenticated and the userId matches the authenticated user's ID.
+     * @deny (get, list, create, update, delete) User is authenticated, but the userId does not match the authenticated user's ID.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /users/{userId}/orders/{orderId} {
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isSignedIn() && isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isSignedIn() && isExistingOwner(userId);
+    }
+
+    /**
+     * @description Enforces ownership for order items within a specific order. Allows users to create, read, update, and delete order items within their own orders.
+     * @path /users/{userId}/orders/{orderId}/orderItems/{orderItemId}
+     * @allow (get, list, create, update, delete) User is authenticated and the userId matches the authenticated user's ID.
+     * @deny (get, list, create, update, delete) User is authenticated, but the userId does not match the authenticated user's ID.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /users/{userId}/orders/{orderId}/orderItems/{orderItemId} {
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId);
+      allow update: if isSignedIn() && isExistingOwner(userId);
+      allow delete: if isSignedIn() && isExistingOwner(userId);
+    }
+
+    /**
+     * @description Enforces ownership for product recommendations for a specific user. Allows users to create, read, update, and delete their own recommendations.
+     * @path /users/{userId}/recommendations/{recommendationId}
+     * @allow (get, list, create, update, delete) User is authenticated and the userId matches the authenticated user's ID.
+     * @deny (get, list, create, update, delete) User is authenticated, but the userId does not match the authenticated user's ID.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /users/{userId}/recommendations/{recommendationId} {
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if isSignedIn() && isOwner(userId);
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.userId == userId;
+      allow update: if isSignedIn() && isExistingOwner(userId) && request.resource.data.userId == resource.data.userId;
+      allow delete: if isSignedIn() && isExistingOwner(userId);
+    }
+
+    /**
+     * @description Enforces ownership for user profile information. Allows users to create, read, update, and delete their own profile.
+     * @path /users/{userId}
+     * @allow (get, list, create, update, delete) User is authenticated and the userId matches the authenticated user's ID.
+     * @deny (get, list, create, update, delete) User is authenticated, but the userId does not match the authenticated user's ID.
+     * @principle Enforces document ownership for all operations.
+     */
+    match /users/{userId} {
+      allow get: if isSignedIn() && isOwner(userId);
+      allow list: if false;
+      allow create: if isSignedIn() && isOwner(userId) && request.resource.data.id == userId;
+      allow update: if isSignedIn() && isExistingOwner(userId) && request.resource.data.id == resource.data.id;
+      allow delete: if isSignedIn() && isExistingOwner(userId);
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return request.auth.uid == userId;
+    }
+
+    function isExistingOwner(userId) {
+      return isOwner(userId) && resource != null;
+    }
+  }
+}
