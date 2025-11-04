@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { ProductCard } from '@/components/product-card';
 import { ProductFilters } from '@/components/product-filters';
 import type { Product } from '@/lib/types';
@@ -39,7 +39,7 @@ export default function Home() {
   }, [allProducts, searchQuery]);
 
   // This function will be passed to ProductFilters
-  const handleFilterChange = (products: Product[]) => {
+  const handleFilterChange = useCallback((products: Product[]) => {
       let updatedProducts = products;
        if (searchQuery) {
         updatedProducts = updatedProducts.filter(p => 
@@ -48,7 +48,7 @@ export default function Home() {
         );
       }
       setFilteredProducts(updatedProducts);
-  }
+  }, [searchQuery]);
 
   return (
     <div className="container mx-auto px-4 py-8">
