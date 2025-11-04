@@ -42,7 +42,7 @@ export function SignUpForm() {
   });
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    signup(values.name, values.email);
+    signup(values.name, values.email, values.password);
   }
 
   return (

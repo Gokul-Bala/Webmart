@@ -38,3 +38,11 @@ export type User = {
   name: string;
   email: string;
 };
+
+export interface UserProfile {
+  id: string;
+  email: string;
+  firstName: string;
+  lastName: string;
+  address: string;
+}

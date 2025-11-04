@@ -26,7 +26,7 @@ import * as z from 'zod';
 
 const formSchema = z.object({
   email: z.string().email({ message: 'Please enter a valid email.' }),
-  password: z.string().min(1, { message: 'Password is required.' }),
+  password: z.string().min(6, { message: 'Password must be at least 6 characters.' }),
 });
 
 export function LoginForm() {
@@ -40,8 +40,7 @@ export function LoginForm() {
   });
 
   function onSubmit(values: z.infer<typeof formSchema>) {
-    // In a real app, you'd validate the password. Here we just log in.
-    login(values.email);
+    login(values.email, values.password);
   }
 
   return (

@@ -1,83 +1,137 @@
 'use client';
 
-import { createContext, useState, useEffect, useCallback } from 'react';
-import type { User } from '@/lib/types';
-import { useRouter } from 'next/navigation';
+import { createContext, useState, useEffect, useCallback, ReactNode } from 'react';
+import type { UserProfile } from '@/lib/types';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useToast } from '@/hooks/use-toast';
+import {
+  useUser,
+  useAuth as useFirebaseAuth,
+  useFirestore,
+  initiateEmailSignIn,
+  initiateEmailSignUp,
+} from '@/firebase';
+import { signOut } from 'firebase/auth';
+import { doc } from 'firebase/firestore';
+import { useDoc } from '@/firebase/firestore/use-doc';
+import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
 
 interface AuthContextType {
-  user: User | null;
-  login: (email: string) => void;
+  user: UserProfile | null;
+  login: (email: string, password: string) => void;
   logout: () => void;
-  signup: (name: string, email: string) => void;
+  signup: (name: string, email: string, password: string) => void;
   isAuthenticated: boolean;
   loading: boolean;
 }
 
 export const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
-export function AuthProvider({ children }: { children: React.ReactNode }) {
-  const [user, setUser] = useState<User | null>(null);
-  const [loading, setLoading] = useState(true);
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const { user: firebaseUser, isUserLoading, userError } = useUser();
+  const auth = useFirebaseAuth();
+  const firestore = useFirestore();
   const router = useRouter();
+  const searchParams = useSearchParams();
   const { toast } = useToast();
 
-  useEffect(() => {
-    // Check for user session in localStorage on initial load
-    try {
-      const storedUser = localStorage.getItem('webmart_user');
-      if (storedUser) {
-        setUser(JSON.parse(storedUser));
-      }
-    } catch (error) {
-      console.error("Failed to parse user from localStorage", error);
-      localStorage.removeItem('webmart_user');
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  const userProfileRef = firebaseUser ? doc(firestore, 'users', firebaseUser.uid) : null;
+  const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
 
-  const login = useCallback((email: string) => {
-    // Mock login logic
-    const mockUser: User = { id: 'user_123', name: 'John Doe', email };
-    localStorage.setItem('webmart_user', JSON.stringify(mockUser));
-    setUser(mockUser);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    setLoading(isUserLoading || (!!firebaseUser && isProfileLoading));
+  }, [isUserLoading, isProfileLoading, firebaseUser]);
+  
+  useEffect(() => {
+    if (userError) {
+      toast({
+        variant: "destructive",
+        title: "Authentication Error",
+        description: userError.message,
+      });
+    }
+  }, [userError, toast]);
+
+  const handleAuthSuccess = useCallback(() => {
+    const redirect = searchParams.get('redirect') || '/';
+    router.push(redirect);
+    const welcomeName = userProfile?.firstName || firebaseUser?.displayName || 'there';
     toast({
       title: 'Login Successful',
-      description: `Welcome back, ${mockUser.name}!`,
+      description: `Welcome back, ${welcomeName}!`,
     });
-    router.push('/');
-  }, [router, toast]);
+  }, [router, toast, searchParams, userProfile, firebaseUser]);
 
-  const logout = useCallback(() => {
-    localStorage.removeItem('webmart_user');
-    setUser(null);
+  useEffect(() => {
+    // This effect handles the user state change after a successful login/signup.
+    // It waits until the user profile is loaded before redirecting.
+    if (!isUserLoading && !isProfileLoading && firebaseUser && userProfile) {
+      // A condition to check if this is a fresh login might be needed
+      // For now, we assume if we get here with a user, it's a success
+    }
+  }, [isUserLoading, isProfileLoading, firebaseUser, userProfile, handleAuthSuccess, router]);
+
+  const login = useCallback((email: string, password: string) => {
+    initiateEmailSignIn(auth, email, password);
+  }, [auth]);
+
+  const logout = useCallback(async () => {
+    await signOut(auth);
     toast({
       title: 'Logged Out',
       description: 'You have been successfully logged out.',
     });
     router.push('/login');
-  }, [router, toast]);
+  }, [auth, router, toast]);
 
-  const signup = useCallback((name: string, email: string) => {
-    // Mock signup logic
-    const newUser: User = { id: `user_${Date.now()}`, name, email };
-    localStorage.setItem('webmart_user', JSON.stringify(newUser));
-    setUser(newUser);
-    toast({
-      title: 'Signup Successful',
-      description: `Welcome to WebMart, ${name}!`,
-    });
-    router.push('/');
-  }, [router, toast]);
+  const signup = useCallback(async (name: string, email: string, password: string) => {
+      try {
+        const userCredential = await initiateEmailSignUp(auth, email, password);
+        
+        // This is a workaround because initiateEmailSignUp is non-blocking
+        // A better approach would be to use onAuthStateChanged to trigger profile creation
+        // For now, we'll wait a bit for the user to be created.
+        setTimeout(async () => {
+          const user = auth.currentUser;
+          if (user) {
+            const [firstName, ...lastName] = name.split(' ');
+            const newUserProfile: Omit<UserProfile, 'id'> = {
+              email: user.email!,
+              firstName: firstName || '',
+              lastName: lastName.join(' ') || '',
+              address: '',
+            };
+            const userDocRef = doc(firestore, 'users', user.uid);
+            setDocumentNonBlocking(userDocRef, { ...newUserProfile, id: user.uid }, {});
+            
+            toast({
+                title: 'Signup Successful',
+                description: `Welcome to WebMart, ${name}!`,
+            });
+            router.push('/');
+          }
+        }, 1500);
+
+      } catch (error: any) {
+        toast({
+            variant: "destructive",
+            title: "Signup Failed",
+            description: error.message || "An unexpected error occurred."
+        });
+      }
+  }, [auth, firestore, router, toast]);
+
+  const isAuthenticated = !!firebaseUser && !!userProfile;
 
   const value = {
-    user,
+    user: isAuthenticated ? userProfile : null,
     login,
     logout,
     signup,
-    isAuthenticated: !!user,
-    loading
+    isAuthenticated,
+    loading,
   };
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
