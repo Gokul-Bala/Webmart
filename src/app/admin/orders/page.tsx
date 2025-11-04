@@ -16,7 +16,7 @@ import {
 } from '@/components/ui/table';
 import { useFirestore } from '@/firebase';
 import { Order } from '@/lib/types';
-import { query, orderBy, getDocs, collectionGroup } from 'firebase/firestore';
+import { query, orderBy, onSnapshot, collectionGroup } from 'firebase/firestore';
 import { Badge } from '@/components/ui/badge';
 import { formatPrice } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -29,29 +29,26 @@ export default function AdminOrdersPage() {
 
   useEffect(() => {
     if (!firestore) return;
-    
-    const fetchOrders = async () => {
-      setIsLoading(true);
-      try {
-        const ordersQuery = query(collectionGroup(firestore, 'orders'), orderBy('date', 'desc'));
-        const querySnapshot = await getDocs(ordersQuery);
-        const fetchedOrders = querySnapshot.docs.map(doc => {
-            const data = doc.data();
-            // The document ID is not automatically included in collectionGroup queries
-            // and might not be unique across different user subcollections.
-            // For a production app, storing a unique order ID within the document is better.
-            // Here, we use the doc's auto-generated ID for simplicity.
-            return { id: doc.id, ...data } as Order;
-        });
-        setOrders(fetchedOrders);
-      } catch (error) {
-        console.error("Error fetching orders:", error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
 
-    fetchOrders();
+    setIsLoading(true);
+    const ordersQuery = query(collectionGroup(firestore, 'orders'), orderBy('date', 'desc'));
+    
+    const unsubscribe = onSnapshot(ordersQuery, (querySnapshot) => {
+      const fetchedOrders = querySnapshot.docs.map(doc => {
+          const data = doc.data();
+          // For a production app, storing a unique order ID within the document is better.
+          // Here, we use the doc's auto-generated ID for simplicity.
+          return { id: doc.id, ...data } as Order;
+      });
+      setOrders(fetchedOrders);
+      setIsLoading(false);
+    }, (error) => {
+      console.error("Error fetching orders:", error);
+      setIsLoading(false);
+    });
+
+    // Cleanup the listener when the component unmounts
+    return () => unsubscribe();
   }, [firestore]);
 
 
