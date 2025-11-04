@@ -12,7 +12,7 @@ import {
   initiateEmailSignUp,
   useMemoFirebase,
 } from '@/firebase';
-import { signOut } from 'firebase/auth';
+import { signOut, UserCredential } from 'firebase/auth';
 import { doc } from 'firebase/firestore';
 import { useDoc } from '@/firebase/firestore/use-doc';
 import { setDocumentNonBlocking } from '@/firebase/non-blocking-updates';
@@ -92,42 +92,37 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [auth, router, toast]);
 
   const signup = useCallback(async (name: string, email: string, password: string) => {
-      try {
-        const userCredential = await initiateEmailSignUp(auth, email, password);
-        
-        // This is a workaround because initiateEmailSignUp is non-blocking
-        // A better approach would be to use onAuthStateChanged to trigger profile creation
-        // For now, we'll wait a bit for the user to be created.
-        setTimeout(async () => {
-          const user = auth.currentUser;
-          if (user) {
-            const [firstName, ...lastName] = name.split(' ');
-            const newUserProfile: Omit<UserProfile, 'id'> = {
-              email: user.email!,
-              firstName: firstName || '',
-              lastName: lastName.join(' ') || '',
-              address: '',
-              isAdmin: false,
-            };
-            const userDocRef = doc(firestore, 'users', user.uid);
-            setDocumentNonBlocking(userDocRef, { ...newUserProfile, id: user.uid }, {});
-            
-            toast({
-                title: 'Signup Successful',
-                description: `Welcome to WebMart, ${name}!`,
-            });
-            router.push('/');
-          }
-        }, 1500);
+    try {
+      const userCredential: UserCredential = await initiateEmailSignUp(auth, email, password);
+      const user = userCredential.user;
 
-      } catch (error: any) {
+      if (user) {
+        const [firstName, ...lastName] = name.split(' ');
+        const newUserProfile: Omit<UserProfile, 'id'> = {
+          email: user.email!,
+          firstName: firstName || '',
+          lastName: lastName.join(' ') || '',
+          address: '',
+          isAdmin: false,
+        };
+        const userDocRef = doc(firestore, 'users', user.uid);
+        // Use non-blocking set which also handles permission errors
+        setDocumentNonBlocking(userDocRef, { ...newUserProfile, id: user.uid }, { merge: false });
+        
         toast({
-            variant: "destructive",
-            title: "Signup Failed",
-            description: error.message || "An unexpected error occurred."
+            title: 'Signup Successful',
+            description: `Welcome to WebMart, ${name}!`,
         });
+        router.push('/');
       }
-  }, [auth, firestore, router, toast]);
+    } catch (error: any) {
+      toast({
+          variant: "destructive",
+          title: "Signup Failed",
+          description: error.message || "An unexpected error occurred."
+      });
+    }
+}, [auth, firestore, router, toast]);
 
   const isAuthenticated = !!firebaseUser && !!userProfile;
 
