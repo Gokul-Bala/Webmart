@@ -1,3 +1,76 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "elegant-watch",
+      "description": "An elegant watch on a dark background.",
+      "imageUrl": "https://images.unsplash.com/photo-1653179767365-26d254194a81?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxlbGVnYW50JTIwd2F0Y2h8ZW58MHx8fHwxNzYyMjA0NzgyfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "elegant watch"
+    },
+    {
+      "id": "leather-handbag",
+      "description": "A stylish brown leather handbag.",
+      "imageUrl": "https://images.unsplash.com/photo-1570032686516-2fe01ea09f5b?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxsZWF0aGVyJTIwaGFuZGJhZ3xlbnwwfHx8fDE3NjIyMzY4Nzl8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "leather handbag"
+    },
+    {
+      "id": "aviator-sunglasses",
+      "description": "Classic aviator sunglasses.",
+      "imageUrl": "https://images.unsplash.com/photo-1610021703235-c1c46765133c?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw3fHxhdmlhdG9yJTIwc3VuZ2xhc3Nlc3xlbnwwfHx8fDE3NjIxNjg0MTJ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "aviator sunglasses"
+    },
+    {
+      "id": "denim-jacket",
+      "description": "A classic blue denim jacket.",
+      "imageUrl": "https://images.unsplash.com/photo-1614697688184-66a55d41e298?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8ZGVuaW0lMjBqYWNrZXR8ZW58MHx8fHwxNzYyMTQ0MzIwfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "denim jacket"
+    },
+    {
+      "id": "graphic-tee",
+      "description": "A white t-shirt with a cool graphic print.",
+      "imageUrl": "https://images.unsplash.com/photo-1484712401471-05c7215830eb?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxncmFwaGljJTIwdC1zaGlydHxlbnwwfHx8fDE3NjIyNDcxMjJ8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "graphic t-shirt"
+    },
+    {
+      "id": "chino-pants",
+      "description": "Comfortable and stylish chino pants.",
+      "imageUrl": "https://images.unsplash.com/photo-1698919585873-8c6852de9b96?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxjaGlubyUyMHBhbnRzfGVufDB8fHx8MTc2MjE4ODAzNnww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "chino pants"
+    },
+    {
+      "id": "leather-boots",
+      "description": "Durable and fashionable leather boots.",
+      "imageUrl": "https://images.unsplash.com/photo-1534233650908-b471f2350922?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxsZWF0aGVyJTIwYm9vdHN8ZW58MHx8fHwxNzYyMTY5MDYxfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "leather boots"
+    },
+    {
+      "id": "running-sneakers",
+      "description": "Lightweight sneakers for running.",
+      "imageUrl": "https://images.unsplash.com/photo-1525401919108-97462bd24fe4?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxydW5uaW5nJTIwc25lYWtlcnN8ZW58MHx8fHwxNzYyMjQ5OTM3fDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "running sneakers"
+    },
+    {
+      "id": "canvas-slip-ons",
+      "description": "Casual and comfortable canvas slip-on shoes.",
+      "imageUrl": "https://images.unsplash.com/photo-1650320079970-b4ee8f0dae33?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw0fHxjYW52YXMlMjBzaG9lc3xlbnwwfHx8fDE3NjIyNDk5Mzd8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "canvas shoes"
+    },
+    {
+      "id": "scented-candle",
+      "description": "A relaxing scented candle in a glass jar.",
+      "imageUrl": "https://images.unsplash.com/photo-1608977230965-6a1b92233ac6?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxzY2VudGVkJTIwY2FuZGxlfGVufDB8fHx8MTc2MjI0NTI3NHww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "scented candle"
+    },
+    {
+      "id": "ceramic-mug",
+      "description": "A beautifully crafted ceramic mug.",
+      "imageUrl": "https://images.unsplash.com/photo-1581540222114-8149256ef011?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw5fHxjZXJhbWljJTIwbXVnfGVufDB8fHx8MTc2MjI0ODgwM3ww&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "ceramic mug"
+    },
+    {
+      "id": "throw-pillow",
+      "description": "A decorative throw pillow with a modern pattern.",
+      "imageUrl": "https://images.unsplash.com/photo-1588706235076-627d896e9f67?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHx0aHJvdyUyMHBpbGxvd3xlbnwwfHx8fDE3NjIxODA3MDN8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "throw pillow"
+    }
+  ]
 }
