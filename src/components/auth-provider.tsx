@@ -10,6 +10,7 @@ import {
   useFirestore,
   initiateEmailSignIn,
   initiateEmailSignUp,
+  useMemoFirebase,
 } from '@/firebase';
 import { signOut } from 'firebase/auth';
 import { doc } from 'firebase/firestore';
@@ -35,7 +36,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const searchParams = useSearchParams();
   const { toast } = useToast();
 
-  const userProfileRef = firebaseUser ? doc(firestore, 'users', firebaseUser.uid) : null;
+  const userProfileRef = useMemoFirebase(() => {
+    if (!firestore || !firebaseUser) return null;
+    return doc(firestore, 'users', firebaseUser.uid);
+  }, [firestore, firebaseUser]);
+  
   const { data: userProfile, isLoading: isProfileLoading } = useDoc<UserProfile>(userProfileRef);
 
   const [loading, setLoading] = useState(true);
@@ -102,6 +107,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
               firstName: firstName || '',
               lastName: lastName.join(' ') || '',
               address: '',
+              isAdmin: false,
             };
             const userDocRef = doc(firestore, 'users', user.uid);
             setDocumentNonBlocking(userDocRef, { ...newUserProfile, id: user.uid }, {});
