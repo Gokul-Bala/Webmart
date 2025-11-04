@@ -106,7 +106,8 @@
         },
         "status": {
           "type": "string",
-          "description": "The status of the order, e.g., 'pending', 'shipped', 'delivered'."
+          "description": "The status of the order, e.g., 'pending', 'shipped', 'delivered'.",
+          "enum": ["Processing", "Shipped", "Delivered", "Cancelled"]
         },
         "shippingAddress": {
           "type": "object",

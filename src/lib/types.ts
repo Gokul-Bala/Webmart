@@ -22,6 +22,7 @@ export type CartItem = {
 
 export type Order = {
   id: string;
+  userId: string;
   date: string;
   items: CartItem[];
   total: number;

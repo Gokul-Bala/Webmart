@@ -21,6 +21,7 @@ import { Badge } from '@/components/ui/badge';
 import { formatPrice } from '@/lib/utils';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useEffect, useState } from 'react';
+import { OrderActions } from './_components/order-actions';
 
 export default function AdminOrdersPage() {
   const firestore = useFirestore();
@@ -36,9 +37,7 @@ export default function AdminOrdersPage() {
     const unsubscribe = onSnapshot(ordersQuery, (querySnapshot) => {
       const fetchedOrders = querySnapshot.docs.map(doc => {
           const data = doc.data();
-          // For a production app, storing a unique order ID within the document is better.
-          // Here, we use the doc's auto-generated ID for simplicity.
-          return { id: doc.id, ...data } as Order;
+          return { ...data, id: doc.id } as Order;
       });
       setOrders(fetchedOrders);
       setIsLoading(false);
@@ -47,7 +46,6 @@ export default function AdminOrdersPage() {
       setIsLoading(false);
     });
 
-    // Cleanup the listener when the component unmounts
     return () => unsubscribe();
   }, [firestore]);
 
@@ -67,6 +65,7 @@ export default function AdminOrdersPage() {
                     <TableHead>Customer</TableHead>
                     <TableHead>Status</TableHead>
                     <TableHead className="text-right">Total</TableHead>
+                    <TableHead><span className="sr-only">Actions</span></TableHead>
                 </TableRow>
             </TableHeader>
             <TableBody>
@@ -77,6 +76,7 @@ export default function AdminOrdersPage() {
                         <TableCell><Skeleton className="h-5 w-32" /></TableCell>
                         <TableCell><Skeleton className="h-6 w-20 rounded-full" /></TableCell>
                         <TableCell className="text-right"><Skeleton className="h-5 w-16 ml-auto" /></TableCell>
+                        <TableCell><Skeleton className="h-8 w-8" /></TableCell>
                     </TableRow>
                 ))}
                 {!isLoading && orders.map(order => (
@@ -92,6 +92,9 @@ export default function AdminOrdersPage() {
                             }>{order.status}</Badge>
                         </TableCell>
                         <TableCell className="text-right">{formatPrice(order.total)}</TableCell>
+                        <TableCell>
+                            <OrderActions order={order} />
+                        </TableCell>
                     </TableRow>
                 ))}
             </TableBody>
