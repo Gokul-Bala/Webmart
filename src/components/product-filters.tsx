@@ -25,7 +25,10 @@ export function ProductFilters({ products, onFilterChange }: ProductFiltersProps
   const [category, setCategory] = useState('all');
   const [rating, setRating] = useState(0);
 
-  const maxPrice = useMemo(() => Math.max(...products.map(p => p.price)), [products]);
+  const maxPrice = useMemo(() => {
+    if (products.length === 0) return 1000;
+    return Math.max(...products.map(p => p.price))
+  }, [products]);
   const [priceRange, setPriceRange] = useState([0, maxPrice]);
 
   useEffect(() => {
@@ -60,7 +63,7 @@ export function ProductFilters({ products, onFilterChange }: ProductFiltersProps
 
   return (
     <div className="rounded-lg border bg-card p-4 shadow-sm">
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 items-end">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 items-end">
         
         <div className="space-y-2">
           <Label htmlFor="category">Category</Label>
@@ -114,7 +117,7 @@ export function ProductFilters({ products, onFilterChange }: ProductFiltersProps
           </Select>
         </div>
 
-        <Button onClick={handleReset} variant="ghost" className="md:mt-4">Reset</Button>
+        <Button onClick={handleReset} variant="ghost" className="w-full md:w-auto">Reset</Button>
       </div>
     </div>
   );

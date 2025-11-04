@@ -37,8 +37,8 @@ const AdminLayout = ({ children }: { children: React.ReactNode }) => {
 
   return (
     <div className="container mx-auto px-4 py-8">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-            <nav className="flex flex-col gap-2">
+        <div className="grid grid-cols-1 lg:grid-cols-5 gap-8">
+            <nav className="lg:col-span-1 flex flex-col gap-2">
                 <h2 className="font-headline text-xl font-bold mb-2">Admin Menu</h2>
                 {navItems.map((item) => (
                     <Link
@@ -61,7 +61,7 @@ const AdminLayout = ({ children }: { children: React.ReactNode }) => {
                     Back to Shop
                 </Link>
             </nav>
-            <main className="md:col-span-3">{children}</main>
+            <main className="lg:col-span-4">{children}</main>
         </div>
     </div>
   );
