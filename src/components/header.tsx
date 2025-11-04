@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { Logo } from './logo';
 import { UserNav } from './user-nav';
 import { CartSheet } from './cart-sheet';
+import { ProductSearch } from './product-search';
 
 export default function Header() {
   return (
@@ -25,7 +26,7 @@ export default function Header() {
 
         <div className="flex flex-1 items-center justify-between space-x-2 md:justify-end">
           <div className="w-full flex-1 md:w-auto md:flex-none">
-            {/* Can add search bar here later */}
+            <ProductSearch />
           </div>
           <nav className="flex items-center">
             <CartSheet />

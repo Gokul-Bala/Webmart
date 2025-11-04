@@ -8,19 +8,47 @@ import { Separator } from '@/components/ui/separator';
 import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
 import { collection, query } from 'firebase/firestore';
 import { ProductCardSkeleton } from '@/components/product-card-skeleton';
+import { useSearchParams } from 'next/navigation';
 
 export default function Home() {
   const firestore = useFirestore();
+  const searchParams = useSearchParams();
+  const searchQuery = searchParams.get('q');
+
   const productsQuery = useMemoFirebase(() => 
     firestore ? query(collection(firestore, 'products')) : null
   , [firestore]);
   
   const { data: allProducts, isLoading } = useCollection<Product>(productsQuery);
   const [filteredProducts, setFilteredProducts] = useState<Product[] | null>(null);
-
+  
   useEffect(() => {
-    setFilteredProducts(allProducts);
-  }, [allProducts]);
+    if (!allProducts) return;
+
+    let products = allProducts;
+
+    // Apply search query if it exists
+    if (searchQuery) {
+      products = products.filter(p => 
+        p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+        p.description.toLowerCase().includes(searchQuery.toLowerCase())
+      );
+    }
+    
+    setFilteredProducts(products);
+  }, [allProducts, searchQuery]);
+
+  // This function will be passed to ProductFilters
+  const handleFilterChange = (products: Product[]) => {
+      let updatedProducts = products;
+       if (searchQuery) {
+        updatedProducts = updatedProducts.filter(p => 
+            p.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            p.description.toLowerCase().includes(searchQuery.toLowerCase())
+        );
+      }
+      setFilteredProducts(updatedProducts);
+  }
 
   return (
     <div className="container mx-auto px-4 py-8">
@@ -29,7 +57,7 @@ export default function Home() {
         <p className="text-lg text-muted-foreground mt-2">Find the perfect items that match your style.</p>
       </div>
       
-      {allProducts && <ProductFilters products={allProducts} onFilterChange={setFilteredProducts} />}
+      {allProducts && <ProductFilters products={allProducts} onFilterChange={handleFilterChange} />}
       
       <Separator className="my-8" />
       
@@ -47,7 +75,7 @@ export default function Home() {
         </div>
       ) : !isLoading && (
         <div className="text-center py-16">
-          <p className="text-xl text-muted-foreground">No products found matching your criteria.</p>
+          <p className="text-xl text-muted-foreground">{searchQuery ? `No products found for "${searchQuery}"` : 'No products found.'}</p>
         </div>
       )}
     </div>
