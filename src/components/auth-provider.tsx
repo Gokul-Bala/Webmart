@@ -103,7 +103,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           firstName: firstName || '',
           lastName: lastName.join(' ') || '',
           address: '',
-          isAdmin: false,
+          isAdmin: email.toLowerCase() === 'admin@admin.com',
         };
         const userDocRef = doc(firestore, 'users', user.uid);
         // Use non-blocking set which also handles permission errors
