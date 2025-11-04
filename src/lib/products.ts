@@ -1,6 +1,6 @@
 import type { Product } from './types';
 
-export const products: Product[] = [
+export const products: Omit<Product, 'reviewCount'>[] = [
   {
     id: 'prod_1',
     name: 'Elegant Gold Watch',

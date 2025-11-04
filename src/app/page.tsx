@@ -5,10 +5,11 @@ import { ProductCard } from '@/components/product-card';
 import { ProductFilters } from '@/components/product-filters';
 import type { Product } from '@/lib/types';
 import { Separator } from '@/components/ui/separator';
-import { useCollection, useFirestore, useMemoFirebase } from '@/firebase';
-import { collection, query } from 'firebase/firestore';
+import { useCollection, useFirestore, useMemoFirebase, setDocumentNonBlocking } from '@/firebase';
+import { collection, query, doc, writeBatch } from 'firebase/firestore';
 import { ProductCardSkeleton } from '@/components/product-card-skeleton';
 import { useSearchParams } from 'next/navigation';
+import { products as defaultProducts } from '@/lib/products';
 
 export default function Home() {
   const firestore = useFirestore();
@@ -21,6 +22,28 @@ export default function Home() {
   
   const { data: allProducts, isLoading } = useCollection<Product>(productsQuery);
   const [filteredProducts, setFilteredProducts] = useState<Product[] | null>(null);
+
+  // Seed products if the collection is empty
+  useEffect(() => {
+    if (firestore && allProducts && allProducts.length === 0) {
+      console.log('No products found, seeding database...');
+      const batch = writeBatch(firestore);
+      defaultProducts.forEach(product => {
+        const docRef = doc(firestore, 'products', product.id);
+        const productData = {
+          ...product,
+          reviewCount: product.reviewCount || 0,
+        };
+        batch.set(docRef, productData);
+      });
+      batch.commit().then(() => {
+        console.log('Default products have been added to Firestore.');
+        // The useCollection hook will automatically update the UI with the new products.
+      }).catch(error => {
+        console.error('Error seeding products:', error);
+      });
+    }
+  }, [firestore, allProducts]);
   
   useEffect(() => {
     if (!allProducts) return;
