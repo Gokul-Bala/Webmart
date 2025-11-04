@@ -5,12 +5,11 @@ import { PlaceHolderImages } from '@/lib/placeholder-images';
 import { Card, CardContent } from '@/components/ui/card';
 import { StarRating } from '@/components/star-rating';
 import { formatPrice } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
 import { AddToCartForm } from './_components/add-to-cart-form';
 import { Separator } from '@/components/ui/separator';
 import RecommendedProducts from '@/components/recommended-products';
 
-export default function ProductDetailPage({ params }: { params: { id: string } }) {
+export default async function ProductDetailPage({ params }: { params: { id: string } }) {
   const product = products.find((p) => p.id === params.id);
 
   if (!product) {
